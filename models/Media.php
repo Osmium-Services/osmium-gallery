@@ -20,30 +20,49 @@ class Media extends Model
         parent::__construct(database: $database, tableName: 'gallery_media');
     }
 
-    /** An album's live items in display order */
+    /**
+     * An album's live items in display order
+     *
+     * @return list<array<string, mixed>>
+     */
     public function listByAlbum(int $albumId): array
     {
         return $this->byAlbum(file: 'media-list-by-album.sql', albumId: $albumId);
     }
 
-    /** Every item of an album, binned ones included, for permanent delete of the album */
+    /**
+     * Every item of an album, binned ones included, for permanent delete of the album
+     *
+     * @return list<array<string, mixed>>
+     */
     public function listAnyByAlbum(int $albumId): array
     {
         return $this->byAlbum(file: 'media-list-any-by-album.sql', albumId: $albumId);
     }
 
-    /** An album's binned items, newest binned first */
+    /**
+     * An album's binned items, newest binned first
+     *
+     * @return list<array<string, mixed>>
+     */
     public function listDeletedByAlbum(int $albumId): array
     {
         return $this->byAlbum(file: 'media-list-deleted-by-album.sql', albumId: $albumId);
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getById(int $id): ?array
     {
         return $this->one(file: 'media-get-by-id.sql', id: $id);
     }
 
-    /** Like getById() but also finds binned items */
+    /**
+     * Like getById() but also finds binned items
+     *
+     * @return array<string, mixed>|null
+     */
     public function getAnyById(int $id): ?array
     {
         return $this->one(file: 'media-get-any.sql', id: $id);
@@ -70,6 +89,7 @@ class Media extends Model
 
     /**
      * @param array{albumId: int, type?: string, fileName: string, originalName: ?string, source?: ?string, meta?: ?array, caption?: ?string, alt?: ?string, width: ?int, height: ?int, sortOrder: int} $details
+     * @param array<string, mixed> $details
      */
     public function create(array $details): int
     {
@@ -118,7 +138,11 @@ class Media extends Model
         }
     }
 
-    /** The turn (0, 90, 180 or 270 degrees clockwise) a photo's copies were built with, from its original */
+    /**
+     * The turn (0, 90, 180 or 270 degrees clockwise) a photo's copies were built with, from its original
+     *
+     * @param array<string, mixed> $row
+     */
     public function rotation(array $row): int
     {
         $meta = \json_decode((string) ($row['meta'] ?? ''), associative: true);
@@ -164,6 +188,9 @@ class Media extends Model
         $this->database->execute();
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     private function byAlbum(string $file, int $albumId): array
     {
         $this->database->query($this->loadSqlFile($file));
@@ -172,6 +199,9 @@ class Media extends Model
         return $this->database->resultset();
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     private function one(string $file, int $id): ?array
     {
         $this->database->query($this->loadSqlFile($file));

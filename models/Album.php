@@ -19,39 +19,63 @@ class Album extends Model
         parent::__construct(database: $database, tableName: 'gallery_albums');
     }
 
-    /** Every live album, newest event first, with how many live items it holds */
+    /**
+     * Every live album, newest event first, with how many live items it holds
+     *
+     * @return list<array<string, mixed>>
+     */
     public function listAll(): array
     {
         return $this->rows('album-list-all.sql');
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function listPublished(): array
     {
         return $this->rows('album-list-published.sql');
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function listRecent(): array
     {
         return $this->rows('album-list-recent.sql');
     }
 
-    /** Binned albums with who last changed each, for the bin list; getAnyById() has the rest */
+    /**
+     * Binned albums with who last changed each, for the bin list; getAnyById() has the rest
+     *
+     * @return list<array<string, mixed>>
+     */
     public function listDeleted(): array
     {
         return $this->rows('album-list-deleted.sql');
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getById(int $id): ?array
     {
         return $this->one(file: 'album-get-by-id.sql', id: $id);
     }
 
-    /** Like getById() but also finds binned albums, for restore and permanent delete */
+    /**
+     * Like getById() but also finds binned albums, for restore and permanent delete
+     *
+     * @return array<string, mixed>|null
+     */
     public function getAnyById(int $id): ?array
     {
         return $this->one(file: 'album-get-any.sql', id: $id);
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getPublishedBySlug(string $slug): ?array
     {
         $this->database->query($this->loadSqlFile('album-get-published-by-slug.sql'));
@@ -126,6 +150,9 @@ class Album extends Model
         $this->run(file: 'album-hard-delete.sql', id: $id);
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     private function rows(string $file): array
     {
         $this->database->query($this->loadSqlFile($file));
@@ -133,6 +160,9 @@ class Album extends Model
         return $this->database->resultset();
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     private function one(string $file, int $id): ?array
     {
         $this->database->query($this->loadSqlFile($file));
@@ -149,6 +179,9 @@ class Album extends Model
         $this->database->execute();
     }
 
+    /**
+     * @param array<string, mixed> $details
+     */
     private function bindDetails(array $details): void
     {
         $this->database->bind(param: ':name', value: $details['name']);

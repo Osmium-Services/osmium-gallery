@@ -82,7 +82,10 @@ class Gallery
         return $years;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function present(array $row): array
     {
         $date = (string) ($row['event_date'] ?? '');
@@ -97,7 +100,10 @@ class Gallery
         ];
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * @param array<string, mixed> $album
+     * @return list<array<string, mixed>>
+     */
     private function items(array $album): array
     {
         $items = [];
@@ -108,7 +114,13 @@ class Gallery
         return $items;
     }
 
-    /** The chosen cover when it is still a live item of the album, else the first item */
+    /**
+     * The chosen cover when it is still a live item of the album, else the first item
+     *
+     * @param list<array<string, mixed>> $items
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>|null
+     */
     private function coverOf(array $row, array $items): ?array
     {
         foreach ($items as $item) {
@@ -119,7 +131,11 @@ class Gallery
         return $items[0] ?? null;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $album
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function item(array $row, array $album): array
     {
         $meta = \json_decode((string) ($row['meta'] ?? ''), associative: true);
@@ -164,7 +180,12 @@ class Gallery
         return $copies;
     }
 
-    /** The copy used as src: the widest one up to the large size, since a page rarely wants the extra size unasked */
+    /**
+     * The copy used as src: the widest one up to the large size, since a page rarely wants the extra size unasked
+     *
+     * @param list<array<string, mixed>> $copies
+     * @return array<string, mixed>|null
+     */
     private function bestCopy(array $copies): ?array
     {
         $large = GalleryConfig::sizes()['large'];

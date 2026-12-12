@@ -23,6 +23,9 @@ require_once __DIR__ . '/../models/Gallery.php';
  */
 class GalleryApiTest extends DatabaseTestCase
 {
+    /**
+     * @param list<string> $missing
+     */
     private function gallery(array $missing = []): Gallery
     {
         $imagePath = static fn(string $path): string => \in_array($path, $missing, true) ? '' : '/assets/images' . $path . '.avif';

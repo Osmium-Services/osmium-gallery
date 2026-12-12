@@ -56,7 +56,7 @@ class GalleryController extends AdminController
         if (!$row) $this->redirect('gallery/');
 
         $media = new Media($this->osmium->dataSource);
-        $photos = \array_values($media->listByAlbum($id));
+        $photos = \array_values($media->listByAlbum($id)); // @phpstan-ignore arrayValues.list (resultset() rows are not guaranteed a list)
         $this->data['admin']['isAdmin'] = $this->isAdmin();
         $this->data['admin']['album'] = $this->formatAlbum($row);
         $this->data['admin']['lists'] = require __DIR__ . '/../lists/gallery-photos.php';
@@ -66,7 +66,7 @@ class GalleryController extends AdminController
         $this->setView('gallery/edit.phtml');
     }
 
-    public function action()
+    public function action(): void
     {
         \header('Content-Type: application/json');
 
@@ -106,6 +106,10 @@ class GalleryController extends AdminController
         return (int) ($_SESSION['gallery_edit_album'] ?? 0);
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function dispatch(string $action, int $id, array $input): array
     {
         return match ($action) {
@@ -131,6 +135,10 @@ class GalleryController extends AdminController
 
     // ----- Albums -----
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function createAlbum(array $input): array
     {
         $details = $this->validateAlbum($input);
@@ -144,7 +152,12 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
-    /** The address name stays as created: it is the photos' folder and what a theme asks for, so it never changes with the name */
+    /**
+     * The address name stays as created: it is the photos' folder and what a theme asks for, so it never changes with the name
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function updateAlbum(int $id, array $input): array
     {
         $albums = new Album($this->osmium->dataSource);
@@ -159,6 +172,9 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function setPublished(int $id, bool $published): array
     {
         $albums = new Album($this->osmium->dataSource);
@@ -171,6 +187,9 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function deleteAlbum(int $id): array
     {
         $albums = new Album($this->osmium->dataSource);
@@ -183,6 +202,9 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function restoreAlbum(int $id): array
     {
         $albums = new Album($this->osmium->dataSource);
@@ -195,7 +217,11 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
-    /** Administrators only: the album's row, every item's row, and the original and every copy of each photo go for good */
+    /**
+     * Administrators only: the album's row, every item's row, and the original and every copy of each photo go for good
+     *
+     * @return array<string, mixed>
+     */
     private function permanentlyDeleteAlbum(int $id): array
     {
         $this->requireAdmin();
@@ -209,6 +235,9 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function purgeDeleted(): array
     {
         $this->requireAdmin();
@@ -225,6 +254,9 @@ class GalleryController extends AdminController
         return ['success' => true, 'count' => $count];
     }
 
+    /**
+     * @param array<string, mixed> $album
+     */
     private function eraseAlbum(array $album, Album $albums): void
     {
         GalleryImage::removeAlbum(album: $album['slug'], root: $this->root());
@@ -234,7 +266,11 @@ class GalleryController extends AdminController
 
     // ----- Photos -----
 
-    /** One photo per request, so a bulk upload can say which file was refused and why */
+    /**
+     * One photo per request, so a bulk upload can say which file was refused and why
+     *
+     * @return array<string, mixed>
+     */
     private function upload(int $albumId): array
     {
         $album = (new Album($this->osmium->dataSource))->getById($albumId);
@@ -272,6 +308,9 @@ class GalleryController extends AdminController
         return ['tmp_name' => $file['tmp_name'], 'name' => (string) ($file['name'] ?? '')];
     }
 
+    /**
+     * @param array<string, mixed> $album
+     */
     private function coverIfNone(array $album, int $mediaId): void
     {
         $hasCover = !empty($album['cover_media_id']);
@@ -284,6 +323,8 @@ class GalleryController extends AdminController
     /**
      * Puts a photo straight after $afterId, or straight before $beforeId when there is no photo to go after (dragged to the
      * top of a page or a search result, where the photo before it is out of view). Neither: first in the album.
+     *
+     * @return array<string, mixed>
      */
     private function moveMedia(int $id, int $afterId, int $beforeId): array
     {
@@ -305,6 +346,9 @@ class GalleryController extends AdminController
         return ['success' => true];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function setCover(int $mediaId): array
     {
         $item = (new Media($this->osmium->dataSource))->getById($mediaId);
@@ -315,6 +359,10 @@ class GalleryController extends AdminController
         return ['success' => true];
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function updateMedia(int $id, array $input): array
     {
         $media = new Media($this->osmium->dataSource);
@@ -328,7 +376,11 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
-    /** Turns a photo clockwise by 90, 180 or 270 degrees: every copy is rebuilt from the untouched original */
+    /**
+     * Turns a photo clockwise by 90, 180 or 270 degrees: every copy is rebuilt from the untouched original
+     *
+     * @return array<string, mixed>
+     */
     private function rotateMedia(int $id, int $degrees): array
     {
         $allowed = \in_array($degrees, [90, 180, 270], true);
@@ -347,6 +399,9 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function deleteMedia(int $id): array
     {
         $media = new Media($this->osmium->dataSource);
@@ -359,6 +414,9 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function restoreMedia(int $id): array
     {
         $media = new Media($this->osmium->dataSource);
@@ -370,7 +428,11 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
-    /** Administrators only: the row, the original and every copy go for good */
+    /**
+     * Administrators only: the row, the original and every copy go for good
+     *
+     * @return array<string, mixed>
+     */
     private function permanentlyDeleteMedia(int $id): array
     {
         $this->requireAdmin();
@@ -387,7 +449,11 @@ class GalleryController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
-    /** An album whose cover photo is removed falls back to having none, which a theme reads as its first photo */
+    /**
+     * An album whose cover photo is removed falls back to having none, which a theme reads as its first photo
+     *
+     * @param array<string, mixed> $item
+     */
     private function unsetCoverIfThis(array $item): void
     {
         $albums = new Album($this->osmium->dataSource);
@@ -399,6 +465,7 @@ class GalleryController extends AdminController
     // ----- Validation and formatting -----
 
     /**
+     * @param array<string, mixed> $input
      * @return array{name: string, slug: string, blurb: ?string, eventDate: ?string, showId: ?int, sortOrder: int}
      */
     private function validateAlbum(array $input): array
@@ -453,6 +520,10 @@ class GalleryController extends AdminController
         return (string) $_SERVER['DOCUMENT_ROOT'];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatAlbum(array $row): array
     {
         return [
@@ -473,7 +544,11 @@ class GalleryController extends AdminController
         ];
     }
 
-    /** The list thumbnail: the cover, or the first photo, from the album's thumb copies; blank for an empty album */
+    /**
+     * The list thumbnail: the cover, or the first photo, from the album's thumb copies; blank for an empty album
+     *
+     * @param array<string, mixed> $row
+     */
     private function albumThumb(array $row, string $size): string
     {
         $noCover = empty($row['cover_file']);
@@ -492,6 +567,7 @@ class GalleryController extends AdminController
 
     /**
      * @param list<array<string, mixed>> $photos
+     * @param array<string, mixed> $album
      * @return list<array<string, mixed>> Rows for the photos lists, 
      */
     private function photoRows(array $photos, array $album): array
@@ -506,6 +582,11 @@ class GalleryController extends AdminController
         return $rows;
     }
 
+    /**
+     * @param array<string, mixed> $album
+     * @param array<string, mixed> $item
+     * @return array<string, mixed>
+     */
     private function formatMedia(array $item, array $album): array
     {
         $thumb = $this->stamped($this->osmium->imagePath('/gallery/' . $album['slug'] . '/thumb/' . $item['file_name']));
@@ -526,6 +607,10 @@ class GalleryController extends AdminController
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatRecent(array $row): array
     {
         $changed = \max((string) ($row['updated_at'] ?? ''), (string) ($row['deleted_at'] ?? ''), (string) $row['created_at']);
@@ -540,6 +625,10 @@ class GalleryController extends AdminController
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatDeleted(array $row): array
     {
         return [
