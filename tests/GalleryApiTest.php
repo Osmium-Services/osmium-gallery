@@ -47,12 +47,23 @@ class GalleryApiTest extends DatabaseTestCase
         return (new Media($this->db))->create($details);
     }
 
+    /**
+     * @param array<string, mixed>|null $row
+     * @return array<string, mixed>
+     */
+    private function found(?array $row): array
+    {
+        $this->assertNotNull($row);
+
+        return $row;
+    }
+
     public function test_an_item_has_a_src_a_multi_entry_srcset_its_shape_and_alt(): void
     {
         $id = $this->album('london', '2026-05-01');
         $this->photo(albumId: $id, name: 'crowd', alt: 'A crowd at the stand', caption: 'Day one');
 
-        $item = $this->gallery()->album('london')['media'][0];
+        $item = $this->found($this->gallery()->album('london'))['media'][0];
 
         $this->assertSame('image', $item['type']);
         $this->assertSame('/assets/images/gallery/london/large/crowd.avif', $item['src']);
@@ -71,7 +82,7 @@ class GalleryApiTest extends DatabaseTestCase
         $this->photo(albumId: $id, name: 'a', caption: 'Day one');
         $this->photo(albumId: $id, name: 'b');
 
-        $items = $this->gallery()->album('london')['media'];
+        $items = $this->found($this->gallery()->album('london'))['media'];
 
         $this->assertSame('Day one', $items[0]['alt']);
         $this->assertSame('Album london', $items[1]['alt']);
@@ -82,7 +93,7 @@ class GalleryApiTest extends DatabaseTestCase
         $id = $this->album('london', '2026-05-01');
         $this->photo(albumId: $id, name: 'crowd');
 
-        $item = $this->gallery(missing: ['/gallery/london/extra/crowd'])->album('london')['media'][0];
+        $item = $this->found($this->gallery(missing: ['/gallery/london/extra/crowd'])->album('london'))['media'][0];
 
         $this->assertStringNotContainsString('1920w', $item['srcset']);
         $this->assertSame('/assets/images/gallery/london/large/crowd.avif', $item['src']);
@@ -93,7 +104,7 @@ class GalleryApiTest extends DatabaseTestCase
         $id = $this->album('london', '2026-05-01');
         $this->photo(albumId: $id, name: 'small', width: 500, height: 300);
 
-        $item = $this->gallery()->album('london')['media'][0];
+        $item = $this->found($this->gallery()->album('london'))['media'][0];
 
         $this->assertSame(2, \substr_count($item['srcset'], 'w'));
         $this->assertSame([500, 300], [$item['width'], $item['height']]);
@@ -124,17 +135,17 @@ class GalleryApiTest extends DatabaseTestCase
         (new Media($this->db))->softDelete($gone);
 
         $this->assertCount(2, $this->gallery()->media($id));
-        $this->assertStringContainsString('first', $this->gallery()->album('london')['cover']['src']);
+        $this->assertStringContainsString('first', $this->found($this->gallery()->album('london'))['cover']['src']);
 
         (new Album($this->db))->setCover(id: $id, mediaId: $second);
-        $this->assertStringContainsString('second', $this->gallery()->album('london')['cover']['src']);
+        $this->assertStringContainsString('second', $this->found($this->gallery()->album('london'))['cover']['src']);
     }
 
     public function test_an_empty_album_has_no_cover(): void
     {
         $this->album('empty', '2026-05-01');
 
-        $this->assertNull($this->gallery()->album('empty')['cover']);
+        $this->assertNull($this->found($this->gallery()->album('empty'))['cover']);
     }
 
     public function test_albums_group_by_year_newest_first_with_undated_last(): void
@@ -159,7 +170,7 @@ class GalleryApiTest extends DatabaseTestCase
         $id = $this->album('clips', '2026-05-01');
         (new Media($this->db))->create(['albumId' => $id, 'fileName' => 'clip-1', 'originalName' => null, 'type' => 'video', 'source' => 'https://example.com/v/1', 'meta' => ['poster' => 'clip-1-poster'], 'width' => 1600, 'height' => 900, 'sortOrder' => 1]);
 
-        $item = $this->gallery()->album('clips')['media'][0];
+        $item = $this->found($this->gallery()->album('clips'))['media'][0];
 
         $this->assertSame('video', $item['type']);
         $this->assertSame('https://example.com/v/1', $item['source']);

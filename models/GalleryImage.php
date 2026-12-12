@@ -93,7 +93,7 @@ class GalleryImage
     /** Deletes the original and every copy of a photo, then any folder that leaves empty. Admin-only paths call this. */
     public static function remove(string $album, ?string $name, string $root): void
     {
-        $unusable = !self::isValidName($album) || !self::isValidName($name);
+        $unusable = $name === null || !self::isValidName($album) || !self::isValidName($name);
         if ($unusable) return;
 
         $dir = $root . self::DIR . $album . '/';

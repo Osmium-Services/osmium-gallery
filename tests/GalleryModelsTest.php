@@ -31,14 +31,25 @@ class GalleryModelsTest extends DatabaseTestCase
         return (new Media($this->db))->create($details);
     }
 
+    /**
+     * @param array<string, mixed>|null $row
+     * @return array<string, mixed>
+     */
+    private function found(?array $row): array
+    {
+        $this->assertNotNull($row);
+
+        return $row;
+    }
+
     public function test_an_album_is_created_listed_published_and_found_by_slug(): void
     {
         $albums = new Album($this->db);
         $id = $this->album();
         $draft = $this->album(slug: 'draft', published: false);
 
-        $this->assertSame('London 2026', $albums->getById($id)['name']);
-        $this->assertSame('london-2026', $albums->getPublishedBySlug('london-2026')['slug']);
+        $this->assertSame('London 2026', $this->found($albums->getById($id))['name']);
+        $this->assertSame('london-2026', $this->found($albums->getPublishedBySlug('london-2026'))['slug']);
         $this->assertNull($albums->getPublishedBySlug('draft'));
         $this->assertContains($id, \array_map('intval', \array_column($albums->listPublished(), 'id')));
         $this->assertNotContains($draft, \array_map('intval', \array_column($albums->listPublished(), 'id')));
@@ -90,7 +101,7 @@ class GalleryModelsTest extends DatabaseTestCase
         $this->assertSame([$third, $first, $second], \array_map('intval', \array_column($media->listByAlbum($albumId), 'id')));
 
         $albums->setCover(id: $albumId, mediaId: $third);
-        $this->assertSame($third, (int) $albums->getById($albumId)['cover_media_id']);
+        $this->assertSame($third, (int) $this->found($albums->getById($albumId))['cover_media_id']);
     }
 
     public function test_reorder_ignores_an_id_from_another_album(): void
@@ -103,8 +114,8 @@ class GalleryModelsTest extends DatabaseTestCase
 
         $media->reorder(albumId: $albumId, orderedIds: [$foreign, $mine]);
 
-        $this->assertSame(5, (int) $media->getById($foreign)['sort_order']);
-        $this->assertSame(2, (int) $media->getById($mine)['sort_order']);
+        $this->assertSame(5, (int) $this->found($media->getById($foreign))['sort_order']);
+        $this->assertSame(2, (int) $this->found($media->getById($mine))['sort_order']);
     }
 
     public function test_media_text_type_meta_and_soft_delete(): void
@@ -113,12 +124,12 @@ class GalleryModelsTest extends DatabaseTestCase
         $albumId = $this->album();
         $id = (int) $media->create(['albumId' => $albumId, 'fileName' => 'clip', 'originalName' => null, 'type' => 'video', 'source' => 'https://example.com/v', 'meta' => ['poster' => 'clip'], 'width' => null, 'height' => null, 'sortOrder' => 1]);
 
-        $row = $media->getById($id);
+        $row = $this->found($media->getById($id));
         $this->assertSame('video', $row['type']);
         $this->assertSame(['poster' => 'clip'], \json_decode($row['meta'], true));
 
         $media->updateText(id: $id, caption: 'On stage', alt: 'A speaker on stage');
-        $this->assertSame('A speaker on stage', $media->getById($id)['alt']);
+        $this->assertSame('A speaker on stage', $this->found($media->getById($id))['alt']);
 
         $media->softDelete($id);
         $this->assertSame([], $media->listByAlbum($albumId));

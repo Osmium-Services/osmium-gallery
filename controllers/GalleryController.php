@@ -29,7 +29,7 @@ class GalleryController extends AdminController
 
     public function index(): void
     {
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
 
         $this->data['admin']['isAdmin'] = $this->isAdmin();
         $this->data['admin']['lists'] = require __DIR__ . '/../lists/gallery.php';
@@ -49,13 +49,16 @@ class GalleryController extends AdminController
 
     public function edit(): void
     {
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
 
         $id = $this->editedAlbumId();
         $row = $id ? $albums->getById($id) : null;
-        if (!$row) $this->redirect('gallery/');
+        if (!$row) {
+            $this->redirect('gallery/');
+            return;
+        }
 
-        $media = new Media($this->osmium->dataSource);
+        $media = new Media($this->database());
         $photos = \array_values($media->listByAlbum($id)); // @phpstan-ignore arrayValues.list (resultset() rows are not guaranteed a list)
         $this->data['admin']['isAdmin'] = $this->isAdmin();
         $this->data['admin']['album'] = $this->formatAlbum($row);
@@ -142,7 +145,7 @@ class GalleryController extends AdminController
     private function createAlbum(array $input): array
     {
         $details = $this->validateAlbum($input);
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
         $details['slug'] = $this->freeSlug(albums: $albums, name: $details['name']);
         $details['published'] = !empty($input['published']);
 
@@ -160,7 +163,7 @@ class GalleryController extends AdminController
      */
     private function updateAlbum(int $id, array $input): array
     {
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
         $album = $albums->getById($id);
         if (!$album) throw new \InvalidArgumentException('Album not found');
 
@@ -177,7 +180,7 @@ class GalleryController extends AdminController
      */
     private function setPublished(int $id, bool $published): array
     {
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
         $album = $albums->getById($id);
         if (!$album) throw new \InvalidArgumentException('Album not found');
 
@@ -192,7 +195,7 @@ class GalleryController extends AdminController
      */
     private function deleteAlbum(int $id): array
     {
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
         $album = $albums->getById($id);
         if (!$album) throw new \InvalidArgumentException('Album not found');
 
@@ -207,7 +210,7 @@ class GalleryController extends AdminController
      */
     private function restoreAlbum(int $id): array
     {
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
         $album = $albums->getAnyById($id);
         if (!$album) throw new \InvalidArgumentException('Album not found');
 
@@ -225,7 +228,7 @@ class GalleryController extends AdminController
     private function permanentlyDeleteAlbum(int $id): array
     {
         $this->requireAdmin();
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
         $album = $albums->getAnyById($id);
         if (!$album) throw new \InvalidArgumentException('Album not found');
 
@@ -241,10 +244,12 @@ class GalleryController extends AdminController
     private function purgeDeleted(): array
     {
         $this->requireAdmin();
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
         $binned = $albums->listDeleted();
         foreach ($binned as $row) {
             $album = $albums->getAnyById((int) $row['id']);
+            if ($album === null) continue;
+
             $this->eraseAlbum(album: $album, albums: $albums);
         }
 
@@ -260,7 +265,7 @@ class GalleryController extends AdminController
     private function eraseAlbum(array $album, Album $albums): void
     {
         GalleryImage::removeAlbum(album: $album['slug'], root: $this->root());
-        (new Media($this->osmium->dataSource))->hardDeleteByAlbum((int) $album['id']);
+        (new Media($this->database()))->hardDeleteByAlbum((int) $album['id']);
         $albums->hardDelete((int) $album['id']);
     }
 
@@ -273,11 +278,11 @@ class GalleryController extends AdminController
      */
     private function upload(int $albumId): array
     {
-        $album = (new Album($this->osmium->dataSource))->getById($albumId);
+        $album = (new Album($this->database()))->getById($albumId);
         if (!$album) throw new \InvalidArgumentException('Album not found');
 
         $file = $this->checkedUpload();
-        $media = new Media($this->osmium->dataSource);
+        $media = new Media($this->database());
         $name = GalleryImage::name(album: $album['slug'], originalName: $file['name'], root: $this->root());
         $size = GalleryImage::save(sourcePath: $file['tmp_name'], album: $album['slug'], name: $name, root: $this->root());
 
@@ -316,7 +321,7 @@ class GalleryController extends AdminController
         $hasCover = !empty($album['cover_media_id']);
         if ($hasCover) return;
 
-        (new Album($this->osmium->dataSource))->setCover(id: (int) $album['id'], mediaId: $mediaId);
+        (new Album($this->database()))->setCover(id: (int) $album['id'], mediaId: $mediaId);
     }
 
     /** Swaps a photo with its neighbour in the album's display order */
@@ -328,7 +333,7 @@ class GalleryController extends AdminController
      */
     private function moveMedia(int $id, int $afterId, int $beforeId): array
     {
-        $media = new Media($this->osmium->dataSource);
+        $media = new Media($this->database());
         $item = $media->getById($id);
         if (!$item) throw new \InvalidArgumentException('Photo not found');
 
@@ -351,10 +356,10 @@ class GalleryController extends AdminController
      */
     private function setCover(int $mediaId): array
     {
-        $item = (new Media($this->osmium->dataSource))->getById($mediaId);
+        $item = (new Media($this->database()))->getById($mediaId);
         if (!$item) throw new \InvalidArgumentException('Photo not found');
 
-        (new Album($this->osmium->dataSource))->setCover(id: (int) $item['album_id'], mediaId: $mediaId);
+        (new Album($this->database()))->setCover(id: (int) $item['album_id'], mediaId: $mediaId);
 
         return ['success' => true];
     }
@@ -365,7 +370,7 @@ class GalleryController extends AdminController
      */
     private function updateMedia(int $id, array $input): array
     {
-        $media = new Media($this->osmium->dataSource);
+        $media = new Media($this->database());
         $item = $media->getById($id);
         if (!$item) throw new \InvalidArgumentException('Photo not found');
 
@@ -386,9 +391,9 @@ class GalleryController extends AdminController
         $allowed = \in_array($degrees, [90, 180, 270], true);
         if (!$allowed) throw new \InvalidArgumentException('Turn a photo by 90, 180 or 270 degrees');
 
-        $media = new Media($this->osmium->dataSource);
+        $media = new Media($this->database());
         $item = $media->getById($id);
-        $album = $item ? (new Album($this->osmium->dataSource))->getById((int) $item['album_id']) : null;
+        $album = $item ? (new Album($this->database()))->getById((int) $item['album_id']) : null;
         if (!$album) throw new \InvalidArgumentException('Photo not found');
 
         $total = ($media->rotation($item) + $degrees) % 360;
@@ -404,7 +409,7 @@ class GalleryController extends AdminController
      */
     private function deleteMedia(int $id): array
     {
-        $media = new Media($this->osmium->dataSource);
+        $media = new Media($this->database());
         $item = $media->getById($id);
         if (!$item) throw new \InvalidArgumentException('Photo not found');
 
@@ -419,7 +424,7 @@ class GalleryController extends AdminController
      */
     private function restoreMedia(int $id): array
     {
-        $media = new Media($this->osmium->dataSource);
+        $media = new Media($this->database());
         $item = $media->getAnyById($id);
         if (!$item) throw new \InvalidArgumentException('Photo not found');
 
@@ -436,9 +441,9 @@ class GalleryController extends AdminController
     private function permanentlyDeleteMedia(int $id): array
     {
         $this->requireAdmin();
-        $media = new Media($this->osmium->dataSource);
+        $media = new Media($this->database());
         $item = $media->getAnyById($id);
-        $album = $item ? (new Album($this->osmium->dataSource))->getAnyById((int) $item['album_id']) : null;
+        $album = $item ? (new Album($this->database()))->getAnyById((int) $item['album_id']) : null;
         if (!$album) throw new \InvalidArgumentException('Photo not found');
 
         $this->logChange(action: 'Permanently deleted photo ' . $item['file_name'] . ' from', id: (int) $album['id'], name: $album['name']);
@@ -456,7 +461,7 @@ class GalleryController extends AdminController
      */
     private function unsetCoverIfThis(array $item): void
     {
-        $albums = new Album($this->osmium->dataSource);
+        $albums = new Album($this->database());
         $album = $albums->getAnyById((int) $item['album_id']);
         $isCover = $album && (int) $album['cover_media_id'] === (int) $item['id'];
         if ($isCover) $albums->setCover(id: (int) $album['id'], mediaId: null);
@@ -475,7 +480,7 @@ class GalleryController extends AdminController
         if ($badName) throw new \InvalidArgumentException('Name is required and limited to 150 characters');
 
         $date = $this->text(value: $input['event_date'] ?? '', limit: 10);
-        $parsed = $date === null ? null : \DateTime::createFromFormat('!Y-m-d', $date);
+        $parsed = $date === null ? false : \DateTime::createFromFormat('!Y-m-d', $date);
         $badDate = $date !== null && ($parsed === false || $parsed->format('Y-m-d') !== $date);
         if ($badDate) throw new \InvalidArgumentException('The date must be a real date');
 
@@ -652,5 +657,13 @@ class GalleryController extends AdminController
             recordType: self::RECORD_TYPE,
             recordId: $id,
         );
+    }
+
+    private function database(): \Osmium\Core\Library\OsmiumPDO
+    {
+        $database = $this->osmium->dataSource;
+        if ($database === null) throw new \LogicException('The data source is not ready');
+
+        return $database;
     }
 }
