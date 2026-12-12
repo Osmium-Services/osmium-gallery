@@ -30,6 +30,19 @@ class GalleryImageTest extends TestCase
         \exec('rm -rf ' . \escapeshellarg($this->root));
     }
 
+    /** @return array{int, int} width and height of an image file */
+    private function imageSize(string $path): array
+    {
+        $size = \getimagesize($path);
+        $this->assertIsArray($size);
+
+        return [$size[0], $size[1]];
+    }
+
+    /**
+     * @param int<1, max> $width
+     * @param int<1, max> $height
+     */
     private function jpeg(int $width, int $height): string
     {
         $path = $this->root . '/upload-' . \uniqid() . '.jpg';
@@ -49,23 +62,23 @@ class GalleryImageTest extends TestCase
         $size = GalleryImage::save(sourcePath: $this->jpeg(3000, 2000), album: 'london', name: 'crowd', root: $this->root);
 
         $this->assertSame(['width' => 3000, 'height' => 2000], $size);
-        $this->assertSame([1200, 800], \array_slice(\getimagesize($this->dir() . 'large/crowd.jpg'), 0, 2));
-        $this->assertSame([1920, 1280], \array_slice(\getimagesize($this->dir() . 'extra/crowd.jpg'), 0, 2));
-        $this->assertSame([240, 160], \array_slice(\getimagesize($this->dir() . 'thumb/crowd.jpg'), 0, 2));
+        $this->assertSame([1200, 800], $this->imageSize($this->dir() . 'large/crowd.jpg'));
+        $this->assertSame([1920, 1280], $this->imageSize($this->dir() . 'extra/crowd.jpg'));
+        $this->assertSame([240, 160], $this->imageSize($this->dir() . 'thumb/crowd.jpg'));
     }
 
     public function test_a_portrait_photo_is_fitted_on_its_height(): void
     {
         GalleryImage::save(sourcePath: $this->jpeg(1000, 2000), album: 'london', name: 'tall', root: $this->root);
 
-        $this->assertSame([300, 600], \array_slice(\getimagesize($this->dir() . 'medium/tall.jpg'), 0, 2));
+        $this->assertSame([300, 600], $this->imageSize($this->dir() . 'medium/tall.jpg'));
     }
 
     public function test_a_small_photo_is_never_scaled_up(): void
     {
         GalleryImage::save(sourcePath: $this->jpeg(500, 300), album: 'london', name: 'small', root: $this->root);
 
-        $this->assertSame([500, 300], \array_slice(\getimagesize($this->dir() . 'extra/small.jpg'), 0, 2));
+        $this->assertSame([500, 300], $this->imageSize($this->dir() . 'extra/small.jpg'));
     }
 
     public function test_the_untouched_original_is_kept_apart_and_every_size_has_webp_and_avif_folders(): void
@@ -78,7 +91,7 @@ class GalleryImageTest extends TestCase
         if (\function_exists('imageavif')) {
             $this->assertFileExists($this->dir() . 'medium/avif/crowd.avif');
         }
-        $this->assertSame('', \implode(',', \glob($this->dir() . '{thumb,medium,large,extra}/original*', \GLOB_BRACE)));
+        $this->assertSame('', \implode(',', \glob($this->dir() . '{thumb,medium,large,extra}/original*', \GLOB_BRACE) ?: []));
     }
 
     public function test_the_original_keeps_its_exif_but_is_not_served_and_the_copies_carry_none(): void
@@ -110,8 +123,8 @@ class GalleryImageTest extends TestCase
         $size = GalleryImage::rebuild(album: 'london', name: 'crowd', root: $this->root, rotation: 90);
 
         $this->assertSame(['width' => 600, 'height' => 800], $size);
-        $this->assertSame([180, 240], \array_slice(\getimagesize($this->dir() . 'thumb/crowd.jpg'), 0, 2));
-        $this->assertSame([180, 240], \array_slice(\getimagesize($this->dir() . 'thumb/webp/crowd.webp'), 0, 2));
+        $this->assertSame([180, 240], $this->imageSize($this->dir() . 'thumb/crowd.jpg'));
+        $this->assertSame([180, 240], $this->imageSize($this->dir() . 'thumb/webp/crowd.webp'));
         $this->assertFileEquals($upload, $this->dir() . 'original/crowd.jpg');
 
         $back = GalleryImage::rebuild(album: 'london', name: 'crowd', root: $this->root, rotation: 0);
@@ -131,6 +144,7 @@ class GalleryImageTest extends TestCase
         GalleryImage::rebuild(album: 'london', name: 'corner', root: $this->root, rotation: 90);
 
         $turned = \imagecreatefromjpeg($this->dir() . 'extra/corner.jpg'); // 200 wide, 400 tall now
+        $this->assertInstanceOf(\GdImage::class, $turned);
         $topRight = \imagecolorat($turned, 190, 10);
         $topLeft = \imagecolorat($turned, 10, 10);
         $this->assertGreaterThan(200, ($topRight >> 16) & 0xFF);
@@ -149,12 +163,12 @@ class GalleryImageTest extends TestCase
     {
         GalleryImage::save(sourcePath: $this->jpeg(800, 600), album: 'london', name: 'crowd', root: $this->root);
         $old = $this->dir() . 'thumb/webp/crowd.webp';
-        $this->assertSame([240, 180], \array_slice(\getimagesize($old), 0, 2));
+        $this->assertSame([240, 180], $this->imageSize($old));
 
         GalleryImage::save(sourcePath: $this->jpeg(600, 800), album: 'london', name: 'crowd', root: $this->root);
 
-        $this->assertSame([180, 240], \array_slice(\getimagesize($this->dir() . 'thumb/webp/crowd.webp'), 0, 2));
-        $this->assertSame([180, 240], \array_slice(\getimagesize($this->dir() . 'thumb/crowd.jpg'), 0, 2));
+        $this->assertSame([180, 240], $this->imageSize($this->dir() . 'thumb/webp/crowd.webp'));
+        $this->assertSame([180, 240], $this->imageSize($this->dir() . 'thumb/crowd.jpg'));
     }
 
     public function test_a_photo_over_the_pixel_limit_is_refused_with_words_and_leaves_nothing_behind(): void
